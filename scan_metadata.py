@@ -231,6 +231,11 @@ def main():
         tables, errors = scan(conn, schema, fast)
     finally:
         conn.close()
+
+    if not tables:
+        log.error("No tables found in schema %r: wrong name, or this account "
+                  "has no privileges on it", schema)
+        return 1
     
     report = build_report(schema, tables, errors)
     with open(args.output, "w", encoding="utf-8") as fh:
