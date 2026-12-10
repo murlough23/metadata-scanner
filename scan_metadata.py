@@ -207,7 +207,7 @@ def main():
     parser.add_argument(
         "-db", "--database", 
         type=str, 
-        default="sakila", 
+        default=os.getenv("DB_NAME", "sakila"),
         help="The name of the database to connect to"
     )
 
