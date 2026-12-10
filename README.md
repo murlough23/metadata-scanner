@@ -79,28 +79,10 @@ Scanning large tables can take a long time (~8 seconds observed for a table with
 
 ## Run in Docker
 
-The scanner can run as a container alongside the MySQL practice database.
+Docker compose will start MySQL and wait for a successful health check before running the metadata scanner.
 
-```bash
-# 1. Start the practice database on the shared network (safe to re-run)
-bash setup.sh
-
-# 2. Build the scanner image (re-run after any code change)
-docker build -t metadata-scanner .
-
-# 3. Run the scanner. Settings are passed in as environment variables.
-docker run --rm --network scanner-net \
-  -e DB_HOST=sample-mysql \
-  -e DB_PASSWORD=changeme \
-  -e OUTPUT_FILE=/out/metadata_report.json \
-  -v "$PWD":/out \
-  metadata-scanner
-```
-
-- `--network scanner-net` lets the scanner reach the database by container name. Inside a container, `127.0.0.1` would point at the scanner itself.
-- `-e DB_HOST=sample-mysql` overrides the default host, which only works outside Docker.
-- `-v "$PWD":/out` mounts the current folder so the report is written back to your machine instead of vanishing with the container.
-- To skip tables, add `-e EXCLUDE_TABLES=film,actor`. The `.env` file is not copied into the image (it's in `.dockerignore`), so settings have to be passed this way.
+docker compose build scanner
+docker compose run --rm scanner
 
 ## Limitations and next steps
 
