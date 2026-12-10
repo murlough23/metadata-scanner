@@ -1,0 +1,55 @@
+name: scheduled-scan
+
+on:
+  schedule:
+    - cron: "17 14 * * 1-5"   # weekdays at 14:17 UTC
+  workflow_dispatch:           # adds a "Run workflow" button
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    env:
+      DB_PASSWORD: ${{ secrets.MYSQL_PASSWORD }}
+    services:
+      mysql:
+        image: mysql:8
+        env:
+          MYSQL_ROOT_PASSWORD: ${{ secrets.MYSQL_PASSWORD }}
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1"
+          --health-interval=5s
+          --health-timeout=3s
+          --health-retries=20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Load Sakila sample data
+        run: |
+          curl -fsSL https://downloads.mysql.com/docs/sakila-db.tar.gz | tar xz
+          CID=$(docker ps --filter "ancestor=mysql:8" --format "{{.ID}}")
+          docker exec -i "$CID" mysql -uroot -p"$DB_PASSWORD" < sakila-db/sakila-schema.sql
+          docker exec -i "$CID" mysql -uroot -p"$DB_PASSWORD" < sakila-db/sakila-data.sql
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+
+      - run: pip install -r requirements.txt
+
+      - name: Run scanner
+        env:
+          DB_HOST: 127.0.0.1
+          OUTPUT_FILE: metadata_report.json
+        run: python scan_metadata.py
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: metadata-report
+          path: metadata_report.json
+          retention-days: 14
