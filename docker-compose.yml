@@ -1,0 +1,33 @@
+services:
+  mysql:
+    image: mysql:8
+    container_name: sample-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: changeme
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-pchangeme"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  scanner:
+    build: .
+    profiles: ["scan"]
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      DB_HOST: mysql
+      DB_USER: root
+      DB_PASSWORD: changeme
+      OUTPUT_FILE: /out/metadata_report.json
+    volumes:
+      - ./:/out
+
+volumes:
+  mysql-data:
+    name: mysql-data   # keep whichever version you chose
