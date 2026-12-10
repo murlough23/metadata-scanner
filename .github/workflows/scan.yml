@@ -1,6 +1,7 @@
 name: scheduled-scan
 
 on:
+  pull_request:
   schedule:
     - cron: "17 14 * * 1-5"   # weekdays at 14:17 UTC
   workflow_dispatch:           # adds a "Run workflow" button
@@ -44,6 +45,7 @@ jobs:
       - name: Run scanner
         env:
           DB_HOST: 127.0.0.1
+          DB_NAME: nope
           OUTPUT_FILE: metadata_report.json
         run: python scan_metadata.py
 
